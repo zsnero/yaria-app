@@ -7,7 +7,6 @@
 
 <p align="center">
   <b>Desktop video &amp; audio downloader</b> for Linux and Windows<br/>
-  Free forever · Pro media tools when you want them
 </p>
 
 <p align="center">
@@ -26,7 +25,7 @@
 
 ---
 
-## ✨ Demo
+<!-- ## ✨ Demo -->
 
 <p align="center">
   <img src="assets/screenshot-yaria.png" alt="Yaria downloader" width="900" />
@@ -35,6 +34,7 @@
 
 ---
 
+<!--
 ## 🚀 Why Yaria?
 
 | | |
@@ -46,8 +46,9 @@
 | 🧩 | **Pro optional**: torrents, local library, remote shares, home server |
 
 ---
+-->
 
-## 📦 Install
+## Install
 
 <details open>
 <summary><b>Linux</b> (one-liner)</summary>
@@ -72,7 +73,7 @@ If `yaria-app` is not found, open **Yaria** from the app menu, run `~/.local/bin
 1. Download [yaria-app-windows-amd64.zip](https://yaria.live/download/yaria-app-windows-amd64.zip)
 2. Extract → run `yaria-app.exe`
 3. Needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (usually already installed)
-4. Windows may show **SmartScreen** once: *More info* → *Run anyway*
+4. Windows may show **SmartScreen** once: _More info_ → _Run anyway_
 
 **First launch** may download tools into `%USERPROFILE%\.yaria\dependencies\`.
 
@@ -87,7 +88,8 @@ If `yaria-app` is not found, open **Yaria** from the app menu, run `~/.local/bin
 
 ---
 
-## ✨ Features
+<!--
+## Features
 
 <table>
 <tr>
@@ -95,50 +97,51 @@ If `yaria-app` is not found, open **Yaria** from the app menu, run `~/.local/bin
 
 ### 🆓 Free
 
-- Video / audio download  
-- Format & resolution picker  
-- Audio-only & containers  
-- Queue & history  
-- Auto tools: yt-dlp, aria2, ffmpeg, deno  
-- WebView or native mpv  
-- Themes, fonts, startup tab  
-- In-app updates  
+- Video / audio download
+- Format & resolution picker
+- Audio-only & containers
+- Queue & history
+- Auto tools: yt-dlp, aria2, ffmpeg, deno
+- WebView or native mpv
+- Themes, fonts, startup tab
+- In-app updates
 
 </td>
 <td width="50%" valign="top">
 
 ### 💎 Pro (Mantorex)
 
-- Torrent search & streaming  
-- Local media library  
-- Continue watching  
-- Remote sources (SSH / SMB)  
-- Library backup / restore  
-- LAN media server & DLNA  
-- 30-day trial in the app  
+- Torrent search & streaming
+- Local media library
+- Continue watching
+- Remote sources (SSH / SMB)
+- Library backup / restore
+- LAN media server & DLNA
+- 30-day trial in the app
 
 </td>
 </tr>
 </table>
 
 ---
+-->
 
-## 💻 Platforms
+## Platforms
 
-| OS | UI engine | Status |
-|:--|:--|:--|
-| **Linux** | WebKitGTK 4.1 | ✅ amd64 / arm64 |
-| **Windows** | WebView2 | ✅ amd64 |
-| **macOS** | WKWebView | 🔜 official packages soon |
+| OS          | UI engine     | Status                    |
+| :---------- | :------------ | :------------------------ |
+| **Linux**   | WebKitGTK 4.1 | ✅ amd64 / arm64          |
+| **Windows** | WebView2      | ✅ amd64                  |
+| **macOS**   | WKWebView     | 🔜 official packages soon |
 
 ---
 
-## 🔧 Dependencies
+## Dependencies
 
 ### UI (required)
 
-| | Linux | Windows |
-|--|:--|:--|
+|         | Linux                     | Windows      |
+| ------- | :------------------------ | :----------- |
 | Webview | **WebKitGTK 4.1** + GTK 3 | **WebView2** |
 
 Linux launcher auto-tries install on Arch, Ubuntu/Debian, Fedora, openSUSE, and more.
@@ -147,18 +150,18 @@ Linux launcher auto-tries install on Arch, Ubuntu/Debian, Fedora, openSUSE, and 
 
 `~/.yaria/dependencies/` · Windows: `%USERPROFILE%\.yaria\dependencies\`
 
-| Tool | Role |
-|:--|:--|
-| **yt-dlp** | Site extraction |
-| **aria2c** | Multi-connection speed |
-| **ffmpeg** | Merge / remux |
-| **deno** | JS challenges |
+| Tool             | Role                   |
+| :--------------- | :--------------------- |
+| **yt-dlp**       | Site extraction        |
+| **aria2c**       | Multi-connection speed |
+| **ffmpeg**       | Merge / remux          |
+| **deno**         | JS challenges          |
 | **mpv / libmpv** | Optional native player |
 
 WebView player works even if mpv is missing.
 
 <details>
-<summary>🔧 Manual WebKit (Linux only)</summary>
+<summary> Manual WebKit (Linux only)</summary>
 
 ```bash
 # Arch / CachyOS
@@ -178,21 +181,21 @@ sudo zypper install libwebkit2gtk-4_1-0 libgtk-3-0
 
 ---
 
-## ⚙️ Defaults & config
+## Defaults & config
 
-| Setting | Default |
-|:--|:--|
-| Font | Roboto (bundled) |
-| Animations | Off |
-| Startup tab | Yaria |
-| Player | WebView |
+| Setting     | Default          |
+| :---------- | :--------------- |
+| Font        | Roboto (bundled) |
+| Animations  | Off              |
+| Startup tab | Yaria            |
+| Player      | WebView          |
 
 📄 Config: `~/.config/yaria/app.toml`  
 📁 Data: `~/.yaria/`
 
 ---
 
-## 🛠️ Build from source
+## Build from source
 
 **Need:** Go · Node/npm · Linux: WebKitGTK 4.1 + GTK **dev** packages
 
@@ -228,25 +231,27 @@ YariaApp/
 
 ## 🐧 Linux package layout
 
-| File | Role |
-|:--|:--|
-| `yaria-app` | Launcher (WebKit check → start) |
-| `yaria-app.bin` | Real binary |
-| `linux-deps.sh` | Distro helpers |
-| `icons/` | App icons |
+| File            | Role                            |
+| :-------------- | :------------------------------ |
+| `yaria-app`     | Launcher (WebKit check → start) |
+| `yaria-app.bin` | Real binary                     |
+| `linux-deps.sh` | Distro helpers                  |
+| `icons/`        | App icons                       |
 
 ---
 
+<!--
 ## 💡 Contributor tips
 
-- Build tag **`pro`** enables Mantorex when sources are present  
-- Pro UI loads via `import.meta.glob` only if files exist at build time  
-- Don’t commit secrets or private keys  
+- Build tag **`pro`** enables Mantorex when sources are present
+- Pro UI loads via `import.meta.glob` only if files exist at build time
+- Don’t commit secrets or private keys
 - Keep Wails CLI version in sync with `go.mod`
 
 ---
+-->
 
-## 📄 License
+## License
 
 Free Yaria is open source in this repository.  
 Pro / Mantorex is available from [yaria.live](https://yaria.live).
@@ -259,6 +264,7 @@ Pro / Mantorex is available from [yaria.live](https://yaria.live).
   <a href="https://yaria.live">yaria.live</a>
   ·
   <a href="https://yaria.live/download">Download</a>
-  ·
+  <!--·
   <a href="https://yaria.live/docs">Docs</a>
+  -->
 </p>
