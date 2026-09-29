@@ -1405,6 +1405,7 @@ func finalizeDownloadOutput(dest, title string, notBefore time.Time) (string, er
 			if f2 := findDownloadVideo(dest, title, notBefore); f2 != "" && !isIncompleteMediaPath(f2) {
 				f = f2
 			}
+			purgeStaleFragmentTemps([]string{dest, filepath.Dir(f)}, f)
 			return f, nil
 		}
 		return "", fmt.Errorf("download finished but no video file was found. Use Retry")
@@ -1437,6 +1438,7 @@ func finalizeDownloadOutput(dest, title string, notBefore time.Time) (string, er
 	if isIncompleteMediaPath(bestVideo) {
 		return "", fmt.Errorf("download incomplete — fragment files remain (.part). Use Retry")
 	}
+	purgeStaleFragmentTemps([]string{dest, filepath.Dir(bestVideo)}, bestVideo)
 	return bestVideo, nil
 }
 
@@ -1573,7 +1575,8 @@ func hasIncompleteFragments(dir string) bool {
 		if err != nil || info == nil || info.IsDir() {
 			return nil
 		}
-		if isIncompleteMediaPath(path) {
+		// Stale HLS/DASH segment temps are not proof of an unfinished download.
+		if !isFragmentTempPath(path) && isIncompleteMediaPath(path) {
 			found = true
 			return filepath.SkipAll
 		}
@@ -1594,6 +1597,10 @@ func titleHasIncompleteInRoot(dest, title string, notBefore time.Time) bool {
 			continue
 		}
 		name := e.Name()
+		// Stale HLS/DASH segment temps are not proof of an unfinished download.
+		if isFragmentTempPath(name) {
+			continue
+		}
 		if !isIncompleteMediaPath(name) {
 			continue
 		}
@@ -1634,7 +1641,52 @@ func isIncompleteMediaPath(path string) bool {
 		return true
 	}
 	// temp yt-dlp formats like file.f137.mp4.part already covered by .part
+	// HLS segment temps (file.mp4.part-Frag12) also match ".part." above, but
+	// they are transient per-segment files, not an incomplete-download marker.
 	return false
+}
+
+// isFragmentTempPath reports yt-dlp HLS/DASH segment temp files, e.g.
+// "Title.mp4.part-Frag123" or the hidden ".Title.mp4.part-Frag2.part".
+// These are left behind when an attempt is interrupted; a later successful
+// attempt produces the finished file while the old segments remain. They must
+// never be treated as evidence that a download is unfinished.
+func isFragmentTempPath(path string) bool {
+	return strings.Contains(strings.ToLower(filepath.Base(path)), ".part-frag")
+}
+
+// purgeStaleFragmentTemps removes leftover HLS/DASH segment temps for a
+// finished download. Only temps strictly older than the completed file are
+// deleted, so a concurrent job for the same title is never disturbed.
+func purgeStaleFragmentTemps(dirs []string, videoPath string) {
+	if videoPath == "" {
+		return
+	}
+	fin, err := os.Stat(videoPath)
+	if err != nil {
+		return
+	}
+	seen := make(map[string]bool, len(dirs))
+	for _, dir := range dirs {
+		if dir == "" || dir == "." || seen[dir] {
+			continue
+		}
+		seen[dir] = true
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if e.IsDir() || !isFragmentTempPath(e.Name()) {
+				continue
+			}
+			info, err := e.Info()
+			if err != nil || !info.ModTime().Before(fin.ModTime()) {
+				continue
+			}
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
 }
 
 func pathHasHiddenComponent(path string) bool {

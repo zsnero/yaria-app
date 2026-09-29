@@ -8,6 +8,9 @@ TAGS_CROSS_PRO = desktop,production,pro
 LDFLAGS = -s -w
 LDFLAGS_WIN = -s -w -H windowsgui
 MINGW_CC = x86_64-w64-mingw32-gcc
+# cgo defaults C++ to the host g++ unless CXX is set, which breaks mingw
+# cross-compiles (missing ws2tcpip.h from go-libutp).
+MINGW_CXX = x86_64-w64-mingw32-g++
 
 .PHONY: build build-pro run dev dev-pro clean tidy \
 	build-linux build-linux-pro build-windows build-windows-pro \
@@ -51,11 +54,11 @@ build-linux-pro:
 # --- Windows (requires: gcc-mingw-w64-x86-64; WebView2 runtime on target) ---
 build-windows:
 	@mkdir -p $(BUILD_DIR)
-	CGO_ENABLED=1 CC=$(MINGW_CC) GOOS=windows GOARCH=amd64 go build -tags "$(TAGS_CROSS_FREE)" -ldflags "$(LDFLAGS_WIN)" -o $(BUILD_DIR)/$(BINARY)-windows-amd64.exe
+	CGO_ENABLED=1 CC=$(MINGW_CC) CXX=$(MINGW_CXX) GOOS=windows GOARCH=amd64 go build -tags "$(TAGS_CROSS_FREE)" -ldflags "$(LDFLAGS_WIN)" -o $(BUILD_DIR)/$(BINARY)-windows-amd64.exe
 
 build-windows-pro:
 	@mkdir -p $(BUILD_DIR)
-	CGO_ENABLED=1 CC=$(MINGW_CC) GOOS=windows GOARCH=amd64 go build -tags "$(TAGS_CROSS_PRO)" -ldflags "$(LDFLAGS_WIN)" -o $(BUILD_DIR)/$(BINARY)-windows-amd64.exe
+	CGO_ENABLED=1 CC=$(MINGW_CC) CXX=$(MINGW_CXX) GOOS=windows GOARCH=amd64 go build -tags "$(TAGS_CROSS_PRO)" -ldflags "$(LDFLAGS_WIN)" -o $(BUILD_DIR)/$(BINARY)-windows-amd64.exe
 
 # --- macOS (best built on a Mac; CGO cross-compile needs osxcross) ---
 build-darwin:
