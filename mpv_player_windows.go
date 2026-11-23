@@ -393,7 +393,11 @@ func mpvPlatformSetSubtitle(path string) error {
 	if w == nil {
 		return fmt.Errorf("mpv not started")
 	}
-	_, err := w.command("sub_add", path, "select")
+	if _, err := w.command("sub_add", path, "select"); err != nil {
+		return err
+	}
+	// Selecting a track does not re-enable visibility if subtitles were off.
+	_, err := w.command("set_property", "sub-visibility", true)
 	return err
 }
 
@@ -473,9 +477,8 @@ func mpvPlatformSetSubtitleEnabled(on bool) error {
 }
 
 // mpvAspectMode tracks the current aspect-ratio mode so the frontend can cycle
-// through them. Default "original" (letterbox, keep aspect) matches mpv's
-// default framing.
-var mpvAspectMode = "original"
+// through them. Default "fill" (crop to fill the window) is the app default.
+var mpvAspectMode = "fill"
 
 // mpvPlatformSetAspectMode applies one of: stretch | fill | original | 16:9 |
 // 4:3 | 2.35. Modes react to window resizes automatically (keepaspect/panscan

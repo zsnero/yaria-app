@@ -14,6 +14,7 @@ import type {
   SubtitleTrack,
   PrepareStreamResult,
   WatchProgress,
+  TmdbMatchResult,
 } from '../types';
 
 // Helper to safely call Wails bindings
@@ -398,6 +399,20 @@ export const media = {
     call(() => wails().MediaService.PrepareLocalHLS(id)),
   searchMedia: (q: string): Promise<LocalMedia[]> =>
     call(() => wails().MediaService.SearchMedia(q)),
+  updateMetadata: (kind: 'movie' | 'show', key: string, title: string, year: string): Promise<any> =>
+    call(() => wails().MediaService.UpdateMediaMetadata(kind, key, title, year)),
+  setMediaPoster: (kind: 'movie' | 'show', key: string, imagePath: string): Promise<any> =>
+    call(() => wails().MediaService.SetMediaPoster(kind, key, imagePath)),
+  resetMediaPoster: (kind: 'movie' | 'show', key: string): Promise<any> =>
+    call(() => wails().MediaService.ResetMediaPoster(kind, key)),
+  removeFromLibrary: (kind: 'movie' | 'show', key: string): Promise<any> =>
+    call(() => wails().MediaService.RemoveFromLibrary(kind, key)),
+  markMediaWatched: (kind: 'movie' | 'show', key: string, watched: boolean): Promise<any> =>
+    call(() => wails().MediaService.MarkMediaWatched(kind, key, watched)),
+  searchTMDB: (query: string, mediaType: 'movie' | 'tv'): Promise<TmdbMatchResult[]> =>
+    call(() => wails().MediaService.SearchTMDB(query, mediaType)),
+  matchMediaTMDB: (kind: 'movie' | 'show', key: string, tmdbID: number, mediaType: 'movie' | 'tv'): Promise<any> =>
+    call(() => wails().MediaService.MatchMediaTMDB(kind, key, tmdbID, mediaType)),
   detectHWAccel: (): Promise<any> =>
     call(() => wails().MediaService.DetectHWAccel()),
 };

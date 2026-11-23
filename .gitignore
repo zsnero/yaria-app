@@ -11,6 +11,7 @@ tmdb_service.go
 pro_bindings.go
 torrent_download_service.go
 media_service.go
+media_service_grouping_test.go
 remote_service.go
 media_server.go
 dlna_service.go

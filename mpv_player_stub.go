@@ -51,4 +51,4 @@ func mpvPlatformSetSubtitleEnabled(on bool) error { return fmt.Errorf("libmpv no
 
 func mpvPlatformSetAspectMode(mode string) error { return fmt.Errorf("libmpv not available") }
 
-func mpvPlatformGetAspectMode() string { return "original" }
+func mpvPlatformGetAspectMode() string { return "fill" }

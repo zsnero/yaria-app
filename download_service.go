@@ -618,7 +618,7 @@ func (d *DownloadService) runDownload(id, url, resolution, downloadDir string, a
 				}
 				d.mu.Unlock()
 			} else {
-				_, userMsg := classifyError(err.Error())
+				_, userMsg := classifyError(err.Error(), url)
 				if strings.Contains(errLow, "json") || strings.Contains(strings.ToLower(userMsg), "json") {
 					userMsg = "Site extractor failed. In the extension, pick a quality (not only Best/yt-dlp), or update yt-dlp."
 				}
@@ -747,7 +747,7 @@ func (d *DownloadService) runDownload(id, url, resolution, downloadDir string, a
 			}
 		}
 		d.mu.Unlock()
-		errType, userMsg := classifyError(errMsg)
+		errType, userMsg := classifyError(errMsg, url)
 		d.updateDownload(id, "error", 0, "", "", userMsg)
 		_ = errType
 		return
@@ -1921,10 +1921,21 @@ func titleFromMediaURL(raw string) string {
 	return base
 }
 
+// isYouTubeURL reports whether raw points at YouTube. It is used only to tailor
+// login hints; error classification itself stays site-agnostic.
+func isYouTubeURL(raw string) bool {
+	u := strings.ToLower(raw)
+	return strings.Contains(u, "youtube.com") || strings.Contains(u, "youtu.be")
+}
+
 // classifyError categorizes a download error message into a type and
 // user-friendly message to help the user understand what went wrong.
-func classifyError(errMsg string) (string, string) {
+func classifyError(errMsg, rawURL string) (string, string) {
 	msg := strings.ToLower(errMsg)
+	loginHint := "Log in to the site in Firefox/LibreWolf (or enable browser cookies), then retry."
+	if isYouTubeURL(rawURL) {
+		loginHint = "Log into YouTube in Firefox/LibreWolf, then retry (Brave cookies often fail to decrypt)."
+	}
 	switch {
 	case isDiskFullMessage(errMsg):
 		return "disk_full", diskFullUserMsg
@@ -1932,13 +1943,29 @@ func classifyError(errMsg string) (string, string) {
 		strings.Contains(msg, "could not read browser cookies"),
 		strings.Contains(msg, "cookie database"),
 		strings.Contains(msg, "cannot decrypt"):
-		return "cookies_locked", "Could not read browser cookies. Use Firefox/LibreWolf logged into YouTube (Brave/Chrome cookies often can't be decrypted on Linux)."
-	case strings.Contains(msg, "sign in") || strings.Contains(msg, "sign-in") ||
-		strings.Contains(msg, "not a bot") || strings.Contains(msg, "confirm your age") ||
-		strings.Contains(msg, "cookies"):
-		return "auth", "Age-restricted / login required. Log into YouTube in Firefox or LibreWolf, then retry (Brave cookies often fail to decrypt)."
+		return "cookies_locked", "Could not read browser cookies. Use Firefox/LibreWolf (Brave/Chrome cookies often can't be decrypted on Linux), then retry."
 	case strings.Contains(msg, "429") || strings.Contains(msg, "too many requests"):
 		return "rate_limit", "Rate limited. Wait a few minutes and try again."
+	case strings.Contains(msg, "403") || strings.Contains(msg, "forbidden"):
+		if isYouTubeURL(rawURL) {
+			return "auth", "YouTube refused the request (HTTP 403 Forbidden). " + loginHint
+		}
+		return "http_forbidden", "The site refused the request (HTTP 403 Forbidden). The link may have expired or be single-use, or the CDN may require browser cookies or a page Referer. Paste the video page URL (or use the browser extension) instead of the raw stream link, then retry."
+	case strings.Contains(msg, "401") || strings.Contains(msg, "unauthorized"):
+		return "auth", "Authentication required (HTTP 401). " + loginHint
+	case strings.Contains(msg, "404") || strings.Contains(msg, "410") || strings.Contains(msg, "not found"):
+		return "not_found", "The file or page was not found (HTTP 404/410). The link may have expired or been removed."
+	case strings.Contains(msg, "age-restricted"), strings.Contains(msg, "age restricted"),
+		strings.Contains(msg, "age-gate"), strings.Contains(msg, "age gate"),
+		strings.Contains(msg, "confirm your age"), strings.Contains(msg, "inappropriate for some users"),
+		strings.Contains(msg, "must be 18"), strings.Contains(msg, "adults only"):
+		return "age_restricted", "Age-restricted content. " + loginHint
+	case strings.Contains(msg, "sign in to confirm") || strings.Contains(msg, "not a bot"),
+		strings.Contains(msg, "login required") || strings.Contains(msg, "members-only") ||
+			strings.Contains(msg, "members only"):
+		return "auth", "Login required. " + loginHint
+	case strings.Contains(msg, "sign in") || strings.Contains(msg, "sign-in") || strings.Contains(msg, "cookies"):
+		return "auth", "The site requires a login or cookies. " + loginHint
 	case strings.Contains(msg, "geo") || strings.Contains(msg, "not available in your country") || strings.Contains(msg, "blocked"):
 		return "geo_blocked", "This video is not available in your region. Try using a VPN."
 	case strings.Contains(msg, "private") || strings.Contains(msg, "unavailable") || strings.Contains(msg, "removed") || strings.Contains(msg, "deleted"):
@@ -1950,10 +1977,11 @@ func classifyError(errMsg string) (string, string) {
 		return "network", "Connection blocked by the site/CDN. Try another quality, or open the video in your browser first (cookies), then retry."
 	case strings.Contains(msg, "network") || strings.Contains(msg, "connection") || strings.Contains(msg, "timeout"):
 		return "network", "Network error. Check your internet connection."
-	case strings.Contains(msg, "age") || strings.Contains(msg, "restricted"):
-		return "age_restricted", "Age-restricted content. Log into YouTube in Firefox/LibreWolf and retry."
 	default:
-		return "unknown", errMsg
+		if msg = strings.TrimSpace(errMsg); msg == "" {
+			msg = "Download failed. Try again."
+		}
+		return "unknown", msg
 	}
 }
 

@@ -671,7 +671,15 @@ func mpvPlatformSetSubtitle(path string) error {
 	defer C.free(unsafe.Pointer(cpath))
 	defer C.free(unsafe.Pointer(sel))
 	args := []*C.char{subCmd, cpath, sel, nil}
-	return mpvRet(C.y_mpv_command(mpvHandle, &args[0]))
+	if err := mpvRet(C.y_mpv_command(mpvHandle, &args[0])); err != nil {
+		return err
+	}
+	// sub-add selects the new track but leaves sub-visibility untouched. If the
+	// user turned subtitles off earlier (or a restore did), force them back on.
+	ck := C.CString("sub-visibility")
+	defer C.free(unsafe.Pointer(ck))
+	var flag C.int = 1
+	return mpvRet(C.y_mpv_set_property(mpvHandle, ck, C.MPV_FORMAT_FLAG, unsafe.Pointer(&flag)))
 }
 
 func mpvPlatformGetTime() float64 {
@@ -795,9 +803,8 @@ func mpvPlatformSetSubtitleEnabled(on bool) error {
 }
 
 // mpvAspectMode tracks the current aspect-ratio mode so the frontend can cycle
-// through them. Default "original" (letterbox, keep aspect) matches mpv's
-// default framing.
-var mpvAspectMode = "original"
+// through them. Default "fill" (crop to fill the window) is the app default.
+var mpvAspectMode = "fill"
 
 // mpvPlatformSetAspectMode applies one of: stretch | fill | original | 16:9 |
 // 4:3 | 2.35. Modes react to window resizes automatically (keepaspect/panscan

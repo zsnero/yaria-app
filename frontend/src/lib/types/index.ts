@@ -44,6 +44,16 @@ export interface LibraryItem {
   last_watched?: string;
 }
 
+export interface TmdbMatchResult {
+  id: number;
+  title: string;
+  year?: string;
+  type: 'movie' | 'tv';
+  poster?: string;
+  rating?: number;
+  overview?: string;
+}
+
 export interface WatchProgress {
   time_seconds: number;
   duration_seconds: number;
@@ -62,6 +72,11 @@ export interface LocalMedia {
   rating?: number;
   resolution?: string;
   duration?: number;
+  type?: string;
+  season?: number;
+  episode?: number;
+  episode_title?: string;
+  container?: string;
   resume_pos?: number;
   watched?: boolean;
   added_at?: string;
@@ -70,11 +85,15 @@ export interface LocalMedia {
   codec?: string;
   audio_codec?: string;
   category?: string;
+  show_key?: string;
+  poster_custom?: boolean;
 }
 
 export interface TVShowGroup {
   title: string;
+  key?: string;
   poster?: string;
+  poster_custom?: boolean;
   year?: string;
   rating?: number;
   tmdb_id?: number;

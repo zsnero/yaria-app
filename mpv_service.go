@@ -214,8 +214,8 @@ func (m *MpvService) SetSubtitleEnabled(on bool) map[string]interface{} {
 }
 
 // mpvAspectOrder is the cycle order for the frontend aspect-ratio button.
-// "original" is first because it's the default aspect-ratio mode.
-var mpvAspectOrder = []string{"original", "fill", "stretch", "16:9", "4:3", "2.35"}
+// "fill" is first because it's the default aspect-ratio mode.
+var mpvAspectOrder = []string{"fill", "original", "stretch", "16:9", "4:3", "2.35"}
 
 // mpvAspectLabel returns the short display label for an aspect-ratio mode.
 func mpvAspectLabel(mode string) string {
