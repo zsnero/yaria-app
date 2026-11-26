@@ -47,6 +47,7 @@ func main() {
 	updaterService := NewUpdaterService()
 	dlnaService := NewDLNAService()
 	extensionBridge := NewExtensionBridge()
+	browseService := NewBrowseService()
 	extensionBridge.LinkDownloadService(downloadService)
 
 	// Pro services: real implementations in pro build, stubs in free build.
@@ -69,6 +70,7 @@ func main() {
 		dlnaService,
 		updaterService,
 		extensionBridge,
+		browseService,
 	}
 	bindings = append(bindings, proServices...)
 
@@ -128,6 +130,7 @@ func main() {
 			dlnaService.startup(ctx)
 			updaterService.startup(ctx)
 			extensionBridge.startup(ctx)
+			browseService.startup(ctx)
 			ProStartup(ctx, proServices)
 		},
 		OnShutdown: func(ctx context.Context) {

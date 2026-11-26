@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	AppVersion    = "2.3.78"
+	AppVersion    = "2.3.80"
 	UpdateBaseURL = "https://yaria.live/download"
 )
 

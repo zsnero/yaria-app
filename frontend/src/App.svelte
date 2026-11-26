@@ -13,6 +13,7 @@
   // Free pages (always present)
   import YariaHome from './lib/pages/YariaHome.svelte';
   import YariaDownloads from './lib/pages/YariaDownloads.svelte';
+  import YariaBrowse from './lib/pages/YariaBrowse.svelte';
   import Settings from './lib/pages/Settings.svelte';
 
   // Pro pages/components are closed-source — loaded only when present on disk.
@@ -60,6 +61,7 @@
     remoteStream?: string;
     remoteSourceId?: string;
     remotePath?: string;
+    youtubeUrl?: string;
   }>({});
 
   async function loadComponent(glob: Record<string, () => Promise<unknown>>, path: string): Promise<Component | null> {
@@ -123,7 +125,7 @@
     currentRoute.set(route);
     routeParams.set(params);
 
-    const yariaRoutes = ['/yaria', '/yaria/downloads', '/settings'];
+    const yariaRoutes = ['/yaria', '/yaria/downloads', '/yaria/browse', '/settings'];
     activeTab.set(yariaRoutes.some(r => route.startsWith(r)) ? 'yaria' : 'mantorex');
 
     if (route === '/local') mantorexMode.set('local');
@@ -141,6 +143,7 @@
         remoteStream: params.get('remoteStream') || undefined,
         remoteSourceId: params.get('remoteSource') || undefined,
         remotePath: params.get('remotePath') || undefined,
+        youtubeUrl: params.get('youtube') || undefined,
       };
       playerMounted = true;
     } else {
@@ -422,6 +425,7 @@
       remoteStream={playerProps.remoteStream}
       remoteSourceId={playerProps.remoteSourceId}
       remotePath={playerProps.remotePath}
+      youtubeUrl={playerProps.youtubeUrl}
       onStop={onPlayerStop}
     />
   </div>
@@ -436,6 +440,8 @@
       <YariaHome />
     {:else if route === '/yaria/downloads'}
       <YariaDownloads />
+    {:else if route === '/yaria/browse'}
+      <YariaBrowse />
     {:else if route === '/settings'}
       <Settings />
     {:else if route === '/mantorex' || route === '/mantorex/' || route === '/home'}

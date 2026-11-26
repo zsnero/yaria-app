@@ -170,6 +170,9 @@ func mpvPlatformStart(ctx context.Context) error {
 		fmt.Sprintf("--input-ipc-server=%s", ipcArg),
 	}
 	args = append(args, mpvWindowsCLIFlags()...)
+	if f := mpvNormalizeYtdlFormat(mpvYtdlFormat); f != "best" {
+		args = append(args, "--ytdl-format="+f)
+	}
 	// Re-assert embed-critical flags after user config flags
 	args = append(args,
 		"--osc=no",
@@ -479,6 +482,32 @@ func mpvPlatformSetSubtitleEnabled(on bool) error {
 // mpvAspectMode tracks the current aspect-ratio mode so the frontend can cycle
 // through them. Default "fill" (crop to fill the window) is the app default.
 var mpvAspectMode = "fill"
+
+// mpvYtdlFormat controls yt-dlp format selection for ytdl_hook URLs (e.g. YouTube).
+// "best" lets yt-dlp/mpv pick highest quality.
+var mpvYtdlFormat = "best"
+
+func mpvNormalizeYtdlFormat(format string) string {
+	f := strings.TrimSpace(format)
+	if f == "" || strings.EqualFold(f, "best") {
+		return "best"
+	}
+	return f
+}
+
+func mpvPlatformSetYtdlFormat(format string) error {
+	f := mpvNormalizeYtdlFormat(format)
+	mpvYtdlFormat = f
+	if winMPV == nil {
+		return nil
+	}
+	_, err := winMPV.command("set_property", "ytdl-format", f)
+	return err
+}
+
+func mpvPlatformGetYtdlFormat() string {
+	return mpvNormalizeYtdlFormat(mpvYtdlFormat)
+}
 
 // mpvPlatformSetAspectMode applies one of: stretch | fill | original | 16:9 |
 // 4:3 | 2.35. Modes react to window resizes automatically (keepaspect/panscan

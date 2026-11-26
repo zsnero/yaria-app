@@ -49,6 +49,16 @@ func mpvApplyPlayerSettings(setOpt func(key, val string)) {
 	setOpt("input-vo-keyboard", "no")
 	setOpt("cursor-autohide", "always")
 	setOpt("volume-max", "500")
+	setOpt("ytdl", "yes")
+	// Point mpv's ytdl_hook at the managed yt-dlp when available (needed for YouTube browse/play).
+	if deps := NewDepsService(); deps != nil {
+		name := "yt-dlp"
+		if runtime.GOOS == "windows" { name = "yt-dlp.exe" }
+		cand := filepath.Join(deps.depsDir, name)
+		if st, err := os.Stat(cand); err == nil && !st.IsDir() {
+			setOpt("script-opts", "ytdl_hook-ytdl_path="+cand)
+		}
+	}
 
 	// Hardware decode
 	hw := p.Hwdec
@@ -94,12 +104,13 @@ func mpvApplyPlayerSettings(setOpt func(key, val string)) {
 			setOpt("config", "yes")
 			setOpt("config-dir", dir)
 		} else {
-			// No dir — still allow default mpv config search
 			setOpt("config", "yes")
 		}
 	} else {
 		setOpt("config", "no")
+		// Keep ytdl_hook enabled for YouTube browse/play; only disable other user scripts.
 		setOpt("load-scripts", "no")
+		setOpt("ytdl", "yes")
 	}
 }
 
@@ -113,6 +124,15 @@ func mpvWindowsCLIFlags() []string {
 		hw = "auto-safe"
 	}
 	args = append(args, "--hwdec="+hw)
+	args = append(args, "--ytdl=yes")
+	if deps := NewDepsService(); deps != nil {
+		name := "yt-dlp"
+		if runtime.GOOS == "windows" { name = "yt-dlp.exe" }
+		cand := filepath.Join(deps.depsDir, name)
+		if st, err := os.Stat(cand); err == nil && !st.IsDir() {
+			args = append(args, "--script-opts=ytdl_hook-ytdl_path="+cand)
+		}
+	}
 
 	switch p.Cache {
 	case "low":

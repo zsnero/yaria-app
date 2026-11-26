@@ -257,3 +257,21 @@ func (m *MpvService) GetAspectMode() map[string]interface{} {
 	mode := mpvPlatformGetAspectMode()
 	return map[string]interface{}{"mode": mode, "label": mpvAspectLabel(mode)}
 }
+
+// SetYtdlFormat sets yt-dlp format selection for YouTube/yt-dlp playback in libmpv.
+// Empty or "best" selects highest quality.
+func (m *MpvService) SetYtdlFormat(format string) map[string]interface{} {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if err := mpvPlatformSetYtdlFormat(format); err != nil {
+		return map[string]interface{}{"error": err.Error()}
+	}
+	return map[string]interface{}{"status": "ok", "format": mpvNormalizeYtdlFormat(format)}
+}
+
+// GetYtdlFormat returns current yt-dlp format selection used by libmpv.
+func (m *MpvService) GetYtdlFormat() map[string]interface{} {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return map[string]interface{}{"format": mpvPlatformGetYtdlFormat()}
+}

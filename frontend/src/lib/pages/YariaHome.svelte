@@ -10,12 +10,15 @@
   import FilePicker from '../components/FilePicker.svelte';
 
   // State
-  let url = $state('');
+  let input = $state('');
+  let inputMode = $state<'url' | 'search'>('url');
   let depsReady = $state(false);
   let depsMessage = $state('Preparing download tools...');
   let depsError = $state('');
   let fetching = $state(false);
   let fetchError = $state('');
+
+  // Browse handled on /yaria/browse
 
   // Metadata
   let meta = $state<any>(null);
@@ -76,6 +79,13 @@
   onMount(() => {
     initDeps();
     loadDownloadDir();
+    const hashParams = new URLSearchParams((window.location.hash.split('?')[1] || ''));
+    const preload = (hashParams.get('url') || '').trim();
+    if (preload) {
+      input = preload;
+      setInputModeFromValue(preload);
+      setTimeout(() => { fetchURL(cleanUrl(preload)); }, 0);
+    }
 
     // Subscribe to events
     const offReady = api.events.on('deps-ready', () => {
@@ -149,10 +159,38 @@
     return raw.trim().replace(/\\([?=&#])/g, '$1');
   }
 
+  function isLikelyURL(value: string): boolean {
+    const v = value.trim();
+    if (!v) return false;
+    if (/^https?:\/\//i.test(v)) return true;
+    // domain-like: youtube.com/... youtu.be/... etc.
+    return /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(v);
+  }
+
+  function setInputModeFromValue(v: string) {
+    if (isLikelyURL(v)) inputMode = 'url';
+    else if (v.trim()) inputMode = 'search';
+  }
+
+  function handleInputChange(e: Event) {
+    const v = (e.currentTarget as HTMLInputElement).value;
+    input = v;
+    setInputModeFromValue(v);
+  }
+
   async function doFetch() {
-    const cleaned = cleanUrl(url);
-    if (!cleaned) return;
-    url = cleaned;
+    const raw = input.trim();
+    if (!raw) return;
+    if (isLikelyURL(raw)) {
+      await fetchURL(cleanUrl(raw));
+    } else {
+      window.location.hash = '#/yaria/browse?q=' + encodeURIComponent(raw);
+    }
+  }
+
+  async function fetchURL(cleaned: string) {
+    input = cleaned;
+    inputMode = 'url';
     meta = null;
     formats = { video: [], audio: [] };
     selectedFormat = 'best';
@@ -160,7 +198,6 @@
     fetching = true;
 
     try {
-      // Single yt-dlp call returns title + qualities together
       const info = await api.downloads.fetchInfo(cleaned);
       if (info?.error) {
         throw new Error(info.error);
@@ -171,7 +208,6 @@
         audio: info?.audio || [],
       };
     } catch (err: any) {
-      // Fallback: metadata first, formats in parallel background
       try {
         const formatsPromise = api.downloads.listFormats(cleaned);
         meta = await api.downloads.getMetadata(cleaned);
@@ -272,7 +308,8 @@
   }
 
   async function startDownload() {
-    if (!selectedFormat || !url) return;
+    const downloadURL = (meta?.webpage_url || meta?.original_url || input || '').trim();
+    if (!selectedFormat || !downloadURL) return;
     downloading = true;
     dlStatus = 'DOWNLOADING';
     dlPercent = 0;
@@ -284,7 +321,7 @@
     try {
       // Check for existing/in-progress download of same URL
       try {
-        const existing = await api.downloads.checkExistingDownload(url, downloadDir);
+        const existing = await api.downloads.checkExistingDownload(downloadURL, downloadDir);
         if (existing?.exists) {
           if (!confirm((existing.message || 'Download already exists') + '\n\nDownload anyway?')) {
             downloading = false;
@@ -293,7 +330,7 @@
         }
       } catch { /* ignore check */ }
 
-      const result = await api.downloads.start(url, selectedFormat, downloadDir, audioOnly, audioFormat, audioOnly ? '' : containerFormat);
+      const result = await api.downloads.start(downloadURL, selectedFormat, downloadDir, audioOnly, audioFormat, audioOnly ? '' : containerFormat);
 
       // Check for error in result (e.g. "downloader not initialized")
       if (result?.error) {
@@ -371,11 +408,10 @@
   }
 
   function downloadAnother() {
-    // Move current download to background if it's still active
     if (dlId && dlStatus && dlStatus !== 'COMPLETE' && dlStatus !== 'ERROR' && dlStatus !== 'CANCELLED') {
       bgDownloads = [...bgDownloads, {
         id: dlId,
-        title: meta?.title || url,
+        title: meta?.title || input,
         thumbnail: meta?.thumbnail || '',
         status: dlStatus.toLowerCase(),
         percent: dlPercent,
@@ -384,8 +420,6 @@
         error: '',
       }];
     }
-
-    // Don't clear the poll — it now updates background downloads too
     meta = null;
     downloading = false;
     dlId = '';
@@ -399,7 +433,8 @@
     selectedFormat = 'best';
     containerFormat = 'mp4';
     formats = { video: [], audio: [] };
-    url = '';
+    input = '';
+    inputMode = 'url';
     setTimeout(() => urlInput?.focus(), 50);
   }
 
@@ -450,19 +485,19 @@
   <div class="yaria-hero">
     <img src="img/yaria-fox-crop.png" alt="" class="yaria-hero-icon" />
     <img src="img/yaria-text-crop.png" alt="Yaria" class="yaria-hero-wordmark" />
-    <p class="yaria-subtitle">Video & Audio Downloader</p>
   </div>
 
-  <!-- URL Input -->
+  <!-- URL / Browse Input -->
   <div class="download-url-section">
     <div class="download-input-wrap">
       <input
         type="text"
         class="download-input"
-        placeholder="Paste a video URL..."
+        placeholder="Paste a video URL or Search Videos..."
         autocomplete="off"
-        bind:value={url}
+        value={input}
         bind:this={urlInput}
+        oninput={handleInputChange}
         onkeydown={handleKeydown}
         disabled={!depsReady}
         use:autoFocus
@@ -472,7 +507,7 @@
         onclick={doFetch}
         disabled={!depsReady || fetching}
       >
-        {fetching ? 'Fetching...' : 'Fetch'}
+        {fetching ? 'Fetching...' : isLikelyURL(input) ? 'Fetch' : 'Search'}
       </button>
     </div>
 
@@ -511,7 +546,7 @@
             <img class="dl-card-thumb" src={meta.thumbnail} alt="" onerror={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
           {/if}
           <div class="dl-card-info">
-            <h3 class="dl-card-title">{meta?.title || url}</h3>
+            <h3 class="dl-card-title">{meta?.title || input}</h3>
             <div class="dl-inline-progress">
               <div class="dl-inline-status">
                 <span class="download-status {getStatusClass(dlStatus)}">{dlStatus}</span>

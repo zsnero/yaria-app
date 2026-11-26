@@ -162,6 +162,10 @@ export const mpv = {
     call(() => wails().MpvService.CycleAspect()),
   getAspectMode: (): Promise<{ mode: string; label: string }> =>
     call(() => wails().MpvService.GetAspectMode()),
+  setYtdlFormat: (format: string): Promise<any> =>
+    call(() => wails().MpvService.SetYtdlFormat(format)),
+  getYtdlFormat: (): Promise<{ format: string }> =>
+    call(() => wails().MpvService.GetYtdlFormat()),
 };
 
 // Track as reported by the native player (mpv track-list).
@@ -555,6 +559,12 @@ export const dlna = {
     call(() => wails().DLNAService.SetDeviceName(name)),
 };
 
+// === Browse (Yaria YouTube browse/play) ===
+export const browse = {
+  searchYouTube: (query: string, limit = 15): Promise<any> =>
+    call(() => wails().BrowseService.SearchYouTube(query, limit)),
+};
+
 // === Player ===
 export const player = {
   playFile: (filePath: string): Promise<any> =>
@@ -578,6 +588,7 @@ export const api = {
   settings,
   downloads,
   deps,
+  browse,
   search,
   tmdb,
   stream,

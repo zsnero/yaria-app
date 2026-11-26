@@ -493,6 +493,9 @@ func mpvPlatformStart(ctx context.Context) error {
 	}
 	// Settings → Player (hwdec, cache, scaling, user config, …)
 	mpvApplyPlayerSettings(setOpt)
+	if f := mpvNormalizeYtdlFormat(mpvYtdlFormat); f != "best" {
+		setOpt("ytdl-format", f)
+	}
 	// Embed-critical: keep video inside the X11 child (not a detached window).
 	// Must stay after user options so a ~/.config/mpv profile cannot break embed.
 	setOpt("gpu-context", "x11egl")
@@ -805,6 +808,35 @@ func mpvPlatformSetSubtitleEnabled(on bool) error {
 // mpvAspectMode tracks the current aspect-ratio mode so the frontend can cycle
 // through them. Default "fill" (crop to fill the window) is the app default.
 var mpvAspectMode = "fill"
+
+// mpvYtdlFormat controls yt-dlp format selection for ytdl_hook URLs (e.g. YouTube).
+// "best" lets yt-dlp/mpv pick highest quality.
+var mpvYtdlFormat = "best"
+
+func mpvNormalizeYtdlFormat(format string) string {
+	f := strings.TrimSpace(format)
+	if f == "" || strings.EqualFold(f, "best") {
+		return "best"
+	}
+	return f
+}
+
+func mpvPlatformSetYtdlFormat(format string) error {
+	f := mpvNormalizeYtdlFormat(format)
+	mpvYtdlFormat = f
+	if mpvHandle == nil {
+		return nil
+	}
+	cn := C.CString("ytdl-format")
+	defer C.free(unsafe.Pointer(cn))
+	cv := C.CString(f)
+	defer C.free(unsafe.Pointer(cv))
+	return mpvRet(C.y_mpv_set_property_string(mpvHandle, cn, cv))
+}
+
+func mpvPlatformGetYtdlFormat() string {
+	return mpvNormalizeYtdlFormat(mpvYtdlFormat)
+}
 
 // mpvPlatformSetAspectMode applies one of: stretch | fill | original | 16:9 |
 // 4:3 | 2.35. Modes react to window resizes automatically (keepaspect/panscan
