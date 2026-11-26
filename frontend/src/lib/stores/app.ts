@@ -17,8 +17,8 @@ export const playerActive = writable<boolean>(false);
 export const currentStreamID = writable<number | null>(null);
 export const currentMagnet = writable<string | null>(null);
 
-// Mantorex mode: 'local' | 'remote' | 'torrents'
-export const mantorexMode = writable<'local' | 'remote' | 'torrents'>('local');
+// Mantorex mode: 'local' | 'remote' | 'torrents' | 'server'
+export const mantorexMode = writable<'local' | 'remote' | 'torrents' | 'server'>('local');
 
 function defaultBlur(): boolean {
   // Blur OFF by default on Linux (WebKitGTK glitches), ON elsewhere
@@ -43,7 +43,7 @@ export const uiSettings = writable(readLocalUI());
 
 // Derived: is mantorex route
 export const isMantorexRoute = derived(currentRoute, ($route) =>
-  ['/mantorex', '/search', '/detail', '/play', '/library', '/local', '/remote', '/torrent-downloads'].some(r => $route.startsWith(r))
+  ['/mantorex', '/search', '/detail', '/play', '/library', '/local', '/remote', '/server', '/torrent-downloads'].some(r => $route.startsWith(r))
 );
 
 // Navigate helper

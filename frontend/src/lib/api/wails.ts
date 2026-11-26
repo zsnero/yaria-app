@@ -529,6 +529,18 @@ export const mediaServer = {
     call(() => wails().MediaServer.SetPort(port)),
   setPin: (pin: string): Promise<any> =>
     call(() => wails().MediaServer.SetPin(pin)),
+  setAutoStart: (enabled: boolean): Promise<any> =>
+    call(() => wails().MediaServer.SetAutoStart(enabled)),
+  getActiveStreams: (): Promise<any[]> =>
+    call(() => wails().MediaServer.GetActiveStreams()),
+  getConnectedDevices: (): Promise<any[]> =>
+    call(() => wails().MediaServer.GetConnectedDevices()),
+  getActivityLog: (): Promise<any[]> =>
+    call(() => wails().MediaServer.GetActivityLog()),
+  getSharedLibraries: (): Promise<any> =>
+    call(() => wails().MediaServer.GetSharedLibraries()),
+  getServerQRCode: (): Promise<any> =>
+    call(() => wails().MediaServer.GetServerQRCode()),
 };
 
 // === DLNA ===
@@ -539,6 +551,8 @@ export const dlna = {
     call(() => wails().DLNAService.Stop()),
   status: (): Promise<any> =>
     call(() => wails().DLNAService.Status()),
+  setDeviceName: (name: string): Promise<any> =>
+    call(() => wails().DLNAService.SetDeviceName(name)),
 };
 
 // === Player ===

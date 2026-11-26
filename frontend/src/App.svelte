@@ -16,7 +16,7 @@
   import Settings from './lib/pages/Settings.svelte';
 
   // Pro pages/components are closed-source — loaded only when present on disk.
-  const proPageGlob = import.meta.glob('./lib/pages/{MantorexHome,SearchResults,Detail,Player,Library,LocalHome,RemoteHome,TorrentDownloads}.svelte');
+  const proPageGlob = import.meta.glob('./lib/pages/{MantorexHome,SearchResults,Detail,Player,Library,LocalHome,RemoteHome,MediaServer,TorrentDownloads}.svelte');
   const proCompGlob = import.meta.glob('./lib/components/ModeSwitcher.svelte');
 
   let MantorexHome = $state<Component | null>(null);
@@ -26,6 +26,7 @@
   let Library = $state<Component | null>(null);
   let LocalHome = $state<Component | null>(null);
   let RemoteHome = $state<Component | null>(null);
+  let MediaServer = $state<Component | null>(null);
   let TorrentDownloads = $state<Component | null>(null);
   let ModeSwitcher = $state<Component | null>(null);
 
@@ -38,7 +39,7 @@
   let mantorexLegalChecked = $state(false);
 
   let isPlayerRoute = $derived(route === '/play');
-  const mantorexRoutes = ['/mantorex', '/home', '/local', '/remote', '/search', '/detail', '/library', '/torrent-downloads'];
+  const mantorexRoutes = ['/mantorex', '/home', '/local', '/remote', '/server', '/search', '/detail', '/library', '/torrent-downloads'];
   let showModeSwitcher = $derived(!isPlayerRoute && mantorexRoutes.some(r => route.startsWith(r)) && !!ModeSwitcher);
   let isProRoute = $derived(mantorexRoutes.some(r => route.startsWith(r)));
   let needsProGate = $derived(isProRoute && proCheckDone && !proStatus);
@@ -80,6 +81,7 @@
     Library = await loadComponent(proPageGlob, './lib/pages/Library.svelte');
     LocalHome = await loadComponent(proPageGlob, './lib/pages/LocalHome.svelte');
     RemoteHome = await loadComponent(proPageGlob, './lib/pages/RemoteHome.svelte');
+    MediaServer = await loadComponent(proPageGlob, './lib/pages/MediaServer.svelte');
     TorrentDownloads = await loadComponent(proPageGlob, './lib/pages/TorrentDownloads.svelte');
     ModeSwitcher = await loadComponent(proCompGlob, './lib/components/ModeSwitcher.svelte');
   }
@@ -126,6 +128,7 @@
 
     if (route === '/local') mantorexMode.set('local');
     else if (route === '/remote') mantorexMode.set('remote');
+    else if (route === '/server') mantorexMode.set('server');
     else if (route.startsWith('/mantorex') || route === '/home') mantorexMode.set('torrents');
 
     if (route === '/play') {
@@ -485,6 +488,14 @@
         <ProGate onActivated={onProActivated} />
       {:else if RemoteHome}
         <RemoteHome />
+      {/if}
+    {:else if route === '/server'}
+      {#if needsProGate}
+        <ProGate onActivated={onProActivated} />
+      {:else if MediaServer}
+        <MediaServer />
+      {:else}
+        <div class="loading-screen"><p class="dim">Media Server is not available in this build.</p></div>
       {/if}
     {:else if route === '/torrent-downloads'}
       {#if needsProGate}

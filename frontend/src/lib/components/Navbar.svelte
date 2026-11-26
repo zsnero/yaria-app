@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { activeTab, navigate, currentRoute } from '../stores/app';
+  import { api } from '../api/wails';
 
   let tab = $state<'yaria' | 'mantorex'>('yaria');
   activeTab.subscribe(v => tab = v);
@@ -7,9 +9,14 @@
   let route = $state('/yaria');
   currentRoute.subscribe(r => route = r);
 
-  // The search box performs torrent title search — not needed on Local / Remote
+  let serverRunning = $state(false);
+  let serverPort = $state(8096);
+  let unsubStatus: (() => void) | null = null;
+  let statusTimer: ReturnType<typeof setInterval> | null = null;
+
+  // The search box performs torrent title search — not needed on Local / Remote / Media Server
   const showSearch = $derived(
-    tab === 'mantorex' && route !== '/local' && route !== '/remote'
+    tab === 'mantorex' && route !== '/local' && route !== '/remote' && route !== '/server'
   );
 
   function switchTab(t: 'yaria' | 'mantorex') {
@@ -19,6 +26,29 @@
   function goDownloads() {
     navigate(tab === 'yaria' ? '#/yaria/downloads' : '#/torrent-downloads');
   }
+
+  async function refreshServerStatus() {
+    try {
+      const s = await api.mediaServer.status();
+      serverRunning = !!s?.running;
+      if (s?.port) serverPort = s.port;
+    } catch {
+      serverRunning = false;
+    }
+  }
+
+  onMount(() => {
+    refreshServerStatus();
+    unsubStatus = api.events.on('mediaserver:status', (data: any) => {
+      serverRunning = !!data?.running;
+      if (data?.port) serverPort = data.port;
+    });
+    statusTimer = setInterval(refreshServerStatus, 5000);
+    return () => {
+      unsubStatus?.();
+      if (statusTimer) clearInterval(statusTimer);
+    };
+  });
 </script>
 
 <nav class="navbar">
@@ -63,6 +93,16 @@
           }}
         />
       </div>
+    {/if}
+    {#if serverRunning}
+      <button
+        class="server-indicator"
+        title={`Media server running on :${serverPort}`}
+        onclick={() => navigate('#/server')}
+        aria-label={`Media server running on port ${serverPort}`}
+      >
+        <span class="server-dot"></span>
+      </button>
     {/if}
     <button class="nav-link" onclick={goDownloads}>Downloads</button>
     {#if tab === 'mantorex'}
@@ -206,5 +246,31 @@
         width: 70%;
       }
     }
+  }
+
+  .server-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 99px;
+    background: rgba(52, 211, 153, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.18);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+  }
+
+  .server-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: $green;
+    box-shadow: 0 0 0 3px rgba($green, 0.14), 0 0 10px rgba($green, 0.45);
   }
 </style>
