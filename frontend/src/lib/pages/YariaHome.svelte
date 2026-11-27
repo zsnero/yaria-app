@@ -758,7 +758,7 @@
     width: 120px;
     height: 120px;
     object-fit: contain;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
   }
 
   .yaria-hero-wordmark {

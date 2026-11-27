@@ -559,7 +559,7 @@ export const dlna = {
     call(() => wails().DLNAService.SetDeviceName(name)),
 };
 
-// === Browse (Yaria YouTube browse/play) ===
+// === Browse (Yaria browse/play) ===
 export const browse = {
   searchYouTube: (query: string, limit = 15): Promise<any> =>
     call(() => wails().BrowseService.SearchYouTube(query, limit)),

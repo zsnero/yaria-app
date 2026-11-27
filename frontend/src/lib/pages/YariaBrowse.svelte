@@ -117,7 +117,6 @@
         />
         <button class="btn btn-primary btn-sm" onclick={submitSearch} disabled={loading || !input.trim()}>Search</button>
       </div>
-      {#if query}<p class="browse-q">Results for "{query}"</p>{/if}
     </div>
   </div>
 
@@ -145,7 +144,7 @@
           </button>
           <div class="body">
             <button class="title" onclick={() => play(item)} title={item.title}>{item.title}</button>
-            <div class="meta">{item.uploader || 'YouTube'}</div>
+            <div class="meta">{item.uploader || ''}</div>
             <div class="actions">
               <button class="btn btn-primary btn-sm" onclick={() => play(item)}>Play</button>
               <button class="btn btn-ghost btn-sm" onclick={() => download(item)}>Download</button>

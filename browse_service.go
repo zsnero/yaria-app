@@ -67,8 +67,11 @@ func (b *BrowseService) SearchYouTube(query string, limit int) map[string]interf
 	if query == "" {
 		return map[string]interface{}{"error": "empty query", "results": []interface{}{}}
 	}
-	if limit <= 0 || limit > 60 {
+	if limit <= 0 {
 		limit = 20
+	}
+	if limit > 120 {
+		limit = 120
 	}
 
 	cacheKey := fmt.Sprintf("%s|%d", strings.ToLower(query), limit)
